@@ -1,14 +1,14 @@
 import React from "react";
 import { Navigate, useLocation } from "react-router-dom";
-import { isAuthConfigured, useOptionalAuth } from "./useAuth";
+import { useAuth } from "./useAuth";
 
 export const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const { isAuthenticated, isLoading, isDemoMode } = useOptionalAuth();
+  const { isConfigured, isAuthenticated, isLoading, isDemoMode } = useAuth();
   const location = useLocation();
 
-  if (!isAuthConfigured() || isDemoMode) {
+  if (!isConfigured || isDemoMode) {
     return <>{children}</>;
   }
 

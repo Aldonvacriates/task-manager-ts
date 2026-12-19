@@ -1,27 +1,27 @@
 import React from "react";
-import { isAuthConfigured, useOptionalAuth } from "../auth/useAuth";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../auth/useAuth";
+import { useLanguage } from "../context/LanguageContext";
 
 const Logout: React.FC = () => {
-  const configured = isAuthConfigured();
-  const { logout, isAuthenticated } = useOptionalAuth();
+  const { isAuthenticated, signOut } = useAuth();
+  const { t } = useLanguage();
+  const navigate = useNavigate();
 
-  const handleLogout = () => {
-    logout();
-  };
+  if (!isAuthenticated) return null;
 
-  if (!configured) {
-    return null;
-  }
-
-  if (isAuthenticated) {
-    return (
-      <button className="btn ghost" type="button" onClick={handleLogout}>
-        Log Out
-      </button>
-    );
-  }
-
-  return null;
+  return (
+    <button
+      className="btn ghost"
+      type="button"
+      onClick={async () => {
+        await signOut();
+        navigate("/login", { replace: true });
+      }}
+    >
+      {t.logout}
+    </button>
+  );
 };
 
 export default Logout;

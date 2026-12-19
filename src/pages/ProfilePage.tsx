@@ -1,20 +1,18 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { isAuthConfigured, useOptionalAuth } from "../auth/useAuth";
+import { useAuth } from "../auth/useAuth";
 import Logout from "../components/Logout";
 
 const ProfilePage: React.FC = () => {
-  const configured = isAuthConfigured();
-  const { isAuthenticated, isLoading, user, loginWithRedirect } =
-    useOptionalAuth();
+  const { isConfigured, isAuthenticated, isLoading, user } = useAuth();
 
-  if (!configured) {
+  if (!isConfigured) {
     return (
       <div className="container">
         <section className="section-box">
           <h2 style={{ margin: 0 }}>Profile</h2>
           <p className="lead">
-            Auth0 credentials are not configured in this environment. You are running in local demo mode.
+            Supabase is not configured in this environment. You are running in local demo mode.
           </p>
           <div className="row">
             <Link className="btn primary" to="/tasks">
@@ -39,11 +37,11 @@ const ProfilePage: React.FC = () => {
       <div className="container">
         <section className="section-box">
           <h2 style={{ margin: 0 }}>Profile</h2>
-          <p className="lead">Sign in with Auth0 to view your authenticated account details.</p>
+          <p className="lead">Sign in with your Supabase account to view your profile details.</p>
           <div className="row">
-            <button className="btn primary" type="button" onClick={() => loginWithRedirect()}>
+            <Link className="btn primary" to="/login">
               Sign in
-            </button>
+            </Link>
             <Link className="btn" to="/tasks">
               Back to dashboard
             </Link>
@@ -53,40 +51,37 @@ const ProfilePage: React.FC = () => {
     );
   }
 
-  const entries = Object.entries(user).filter(([, value]) =>
-    ["string", "number", "boolean"].includes(typeof value)
-  );
-
   return (
     <div className="container">
       <section className="section-box">
         <div className="header">
           <div>
-            <h2 style={{ margin: 0 }}>{user.name ?? "Profile"}</h2>
+            <h2 style={{ margin: 0 }}>{user.name}</h2>
             <p className="small" style={{ margin: 0 }}>
-              Authenticated Auth0 profile attributes.
+              Authenticated Supabase account · PostgreSQL RLS enabled.
             </p>
           </div>
           <Logout />
         </div>
-        {user.picture && (
-          <img
-            src={user.picture}
-            alt={user.name ?? "User avatar"}
-            width={80}
-            height={80}
-            style={{ borderRadius: "50%" }}
-          />
-        )}
         <dl className="grid cols-3" style={{ margin: 0 }}>
-          {entries.map(([key, value]) => (
-            <div key={key} className="kpi-card">
-              <dt className="kpi-label">{key}</dt>
-              <dd style={{ margin: "4px 0 0", wordBreak: "break-word", fontWeight: 600 }}>
-                {String(value)}
-              </dd>
-            </div>
-          ))}
+          <div className="kpi-card">
+            <dt className="kpi-label">Email</dt>
+            <dd style={{ margin: "4px 0 0", wordBreak: "break-word", fontWeight: 600 }}>
+              {user.email}
+            </dd>
+          </div>
+          <div className="kpi-card">
+            <dt className="kpi-label">User ID</dt>
+            <dd style={{ margin: "4px 0 0", wordBreak: "break-word", fontWeight: 600 }}>
+              {user.id}
+            </dd>
+          </div>
+          <div className="kpi-card">
+            <dt className="kpi-label">Member since</dt>
+            <dd style={{ margin: "4px 0 0", fontWeight: 600 }}>
+              {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : "Active"}
+            </dd>
+          </div>
         </dl>
       </section>
     </div>

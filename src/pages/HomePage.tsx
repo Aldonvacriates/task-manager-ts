@@ -1,11 +1,10 @@
 import React from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { isAuthConfigured, useOptionalAuth } from "../auth/useAuth";
+import { useAuth } from "../auth/useAuth";
 import { useLanguage } from "../context/LanguageContext";
 
 const HomePage: React.FC = () => {
-  const configured = isAuthConfigured();
-  const { isAuthenticated, loginWithRedirect, enterDemoMode } = useOptionalAuth();
+  const { isConfigured, isAuthenticated, enterDemoMode } = useAuth();
   const { t } = useLanguage();
   const navigate = useNavigate();
 
@@ -19,8 +18,8 @@ const HomePage: React.FC = () => {
       body: "Search queries, status, priority, and sort direction live in validated URL parameters so filtered views are shareable.",
     },
     {
-      title: "Auth0 + Instant Demo Mode",
-      body: "Supports Auth0 SPA authentication with protected routes, plus a one-click local demo workspace for instant evaluation.",
+      title: "Supabase Auth + Postgres RLS",
+      body: "Signed-in users store tasks in PostgreSQL protected by strict Row Level Security, with a one-click local demo workspace.",
     },
   ];
 
@@ -35,28 +34,20 @@ const HomePage: React.FC = () => {
           </h1>
           <p className="lead">{t.dashLead}</p>
           <div className="hero-actions">
-            {configured && !isAuthenticated ? (
+            {isConfigured && !isAuthenticated ? (
               <>
+                <Link className="btn primary lg" to="/login">
+                  {t.login}
+                </Link>
                 <button
                   type="button"
-                  className="btn primary lg"
+                  className="btn accent-outline lg"
                   onClick={() => {
                     enterDemoMode();
                     navigate("/tasks");
                   }}
                 >
                   {t.tryDemo}
-                </button>
-                <button
-                  type="button"
-                  className="btn lg"
-                  onClick={() =>
-                    loginWithRedirect({
-                      appState: { returnTo: "/tasks" },
-                    })
-                  }
-                >
-                  {t.login}
                 </button>
               </>
             ) : (
@@ -70,20 +61,20 @@ const HomePage: React.FC = () => {
         <aside className="kpi-panel" aria-label="Architecture summary">
           <div className="kpi-grid">
             <div className="kpi-card">
-              <span className="kpi-label">Framework</span>
+              <span className="kpi-label">Frontend</span>
               <span className="kpi-value">React 19</span>
             </div>
             <div className="kpi-card">
-              <span className="kpi-label">Language</span>
-              <span className="kpi-value accent">TS 5.9</span>
+              <span className="kpi-label">Database</span>
+              <span className="kpi-value accent">Postgres</span>
             </div>
             <div className="kpi-card">
               <span className="kpi-label">Validation</span>
               <span className="kpi-value">Zod 4</span>
             </div>
             <div className="kpi-card">
-              <span className="kpi-label">Languages</span>
-              <span className="kpi-value accent">EN / ES</span>
+              <span className="kpi-label">Access Control</span>
+              <span className="kpi-value accent">RLS</span>
             </div>
           </div>
         </aside>
@@ -92,7 +83,7 @@ const HomePage: React.FC = () => {
       <section className="section-box">
         <div className="section-head">
           <h2>Architecture highlights</h2>
-          <p>Focused frontend patterns designed for maintainability and predictable state.</p>
+          <p>Focused full-stack patterns engineered for reliability and strict data isolation.</p>
         </div>
         <div className="grid cols-3">
           {highlights.map((item) => (

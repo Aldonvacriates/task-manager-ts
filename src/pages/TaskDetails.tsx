@@ -48,10 +48,10 @@ const TaskDetails: React.FC = () => {
             <button
               className="btn danger"
               type="button"
-              onClick={() => {
+              onClick={async () => {
                 try {
                   clearError();
-                  remove(task.id);
+                  await remove(task.id);
                   navigate("/tasks", { replace: true });
                 } catch (err) {
                   console.error("Unable to delete task.", err);

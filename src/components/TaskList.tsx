@@ -6,7 +6,7 @@ import { TaskCard } from "./TaskCard";
 
 type TaskListProps = {
   tasks?: Task[];
-  onDelete?: (id: string) => void;
+  onDelete?: (id: string) => Promise<void> | void;
   emptyMessage?: React.ReactNode;
 };
 

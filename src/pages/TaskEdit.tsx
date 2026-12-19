@@ -1,18 +1,19 @@
-import React from "react";
+import React, { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { taskSchema } from "../validation/taskSchema";
-import type { TaskInput } from "../validation/taskSchema";
+import { taskSchema, type TaskInput } from "../validation/taskSchema";
 import { useTasks } from "../context/TaskContext";
 import { TaskErrorBanner } from "../components/TaskErrorBanner";
 import { toInputDateValue } from "../lib/date";
 
 const TaskEdit: React.FC = () => {
   const { id } = useParams();
-  const n = useNavigate();
+  const navigate = useNavigate();
   const { tasks, update, clearError, error } = useTasks();
+  const [submitting, setSubmitting] = useState(false);
   const task = tasks.find((t) => t.id === id);
+
   const {
     register,
     handleSubmit,
@@ -31,94 +32,103 @@ const TaskEdit: React.FC = () => {
       : undefined,
   });
 
-  if (!task) return <div className="container">Task not found</div>;
+  if (!task) {
+    return (
+      <div className="container">
+        <section className="section-box">Task not found.</section>
+      </div>
+    );
+  }
 
-  const onSubmit = (data: TaskInput) => {
+  const onSubmit = async (data: TaskInput) => {
+    setSubmitting(true);
     try {
       clearError();
-      update(task.id, data);
-      n(`/tasks/${task.id}`);
+      await update(task.id, data);
+      navigate(`/tasks/${task.id}`);
     } catch (err) {
       console.error("Unable to update task.", err);
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
     <div className="container">
-      <div className="header">
-        <h2>Edit Task</h2>
-      </div>
       <TaskErrorBanner message={error} onDismiss={clearError} />
-      <form className="panel grid cols-2" onSubmit={handleSubmit(onSubmit)}>
-        <div className="grid">
-          <label>
-            Title
-            <input className="input" {...register("title")} />
-          </label>
-          {errors.title && (
-            <span className="small" style={{ color: "salmon" }}>
-              {errors.title.message}
-            </span>
-          )}
+      <section className="section-box">
+        <div className="section-head">
+          <h2>Edit task</h2>
+          <p>Changes sync immediately to your active workspace.</p>
         </div>
-        <div>
-          <label>
-            Priority
-            <select className="select" {...register("priority")}>
+        <form className="grid cols-2" onSubmit={handleSubmit(onSubmit)} noValidate>
+          <div className="field">
+            <label className="field-label" htmlFor="edit-title">
+              Title
+            </label>
+            <input id="edit-title" className="input" {...register("title")} />
+            {errors.title && <span className="field-error">{errors.title.message}</span>}
+          </div>
+
+          <div className="field">
+            <label className="field-label" htmlFor="edit-priority">
+              Priority
+            </label>
+            <select id="edit-priority" className="select" {...register("priority")}>
               <option value="low">Low</option>
               <option value="medium">Medium</option>
               <option value="high">High</option>
             </select>
-          </label>
-        </div>
-        <div>
-          <label>
-            Status
-            <select className="select" {...register("status")}>
-              <option value="todo">To Do</option>
-              <option value="in_progress">In Progress</option>
+          </div>
+
+          <div className="field">
+            <label className="field-label" htmlFor="edit-status">
+              Status
+            </label>
+            <select id="edit-status" className="select" {...register("status")}>
+              <option value="todo">To do</option>
+              <option value="in_progress">In progress</option>
               <option value="done">Done</option>
             </select>
-          </label>
-        </div>
-        <div className="grid">
-          <label>
-            Due Date
+          </div>
+
+          <div className="field">
+            <label className="field-label" htmlFor="edit-due">
+              Due date
+            </label>
             <input
+              id="edit-due"
               type="datetime-local"
               className="input"
               {...register("dueDate")}
             />
-          </label>
-          {errors.dueDate && (
-            <span className="small" style={{ color: "salmon" }}>
-              {errors.dueDate.message}
-            </span>
-          )}
-        </div>
-        <div className="grid" style={{ gridColumn: "1/-1" }}>
-          <label>
-            Description
+            {errors.dueDate && <span className="field-error">{errors.dueDate.message}</span>}
+          </div>
+
+          <div className="field" style={{ gridColumn: "1 / -1" }}>
+            <label className="field-label" htmlFor="edit-desc">
+              Description
+            </label>
             <textarea
-              rows={6}
+              id="edit-desc"
+              rows={5}
               className="textarea"
               {...register("description")}
             />
-          </label>
-        </div>
-        <div
-          className="row"
-          style={{ gridColumn: "1/-1", justifyContent: "flex-end" }}
-        >
-          <button className="btn ghost" type="button" onClick={() => n(-1)}>
-            Cancel
-          </button>
-          <button className="btn primary" type="submit">
-            Save
-          </button>
-        </div>
-      </form>
+          </div>
+
+          <div className="row" style={{ gridColumn: "1 / -1", justifyContent: "flex-end" }}>
+            <button className="btn ghost" type="button" onClick={() => navigate(-1)}>
+              Cancel
+            </button>
+            <button className="btn primary" type="submit" disabled={submitting}>
+              Save changes
+            </button>
+          </div>
+        </form>
+      </section>
     </div>
   );
 };
+
 export default TaskEdit;

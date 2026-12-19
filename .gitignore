@@ -8,11 +8,15 @@ pnpm-debug.log*
 lerna-debug.log*
 *.local
 *.env.local
+supabase/.temp/
+.vercel
 
 node_modules
 dist
 dist-ssr
 .env.local
+supabase/.temp/
+.vercel
 
 # Editor directories and files
 .vscode/*
@@ -25,3 +29,6 @@ dist-ssr
 *.sln
 *.sw?
 *.env.local
+supabase/.temp/
+.vercel
+.env*

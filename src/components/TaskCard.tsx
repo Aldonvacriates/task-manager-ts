@@ -8,7 +8,7 @@ import { toInputDateValue } from "../lib/date";
 
 type TaskCardProps = {
   task: Task;
-  onDelete?: (id: string) => void;
+  onDelete?: (id: string) => Promise<void> | void;
 };
 
 const formatDate = (value: string | undefined, fallback: string, lang: string) =>
@@ -25,6 +25,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, onDelete }) => {
   const { update, remove, clearError } = useTasks();
   const { lang, t } = useLanguage();
   const [isEditing, setIsEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [title, setTitle] = useState(task.title);
   const [description, setDescription] = useState(task.description ?? "");
   const [dueDate, setDueDate] = useState<string>(toInputDateValue(task.dueDate));
@@ -38,25 +39,28 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, onDelete }) => {
     }
   }, [task.title, task.description, task.dueDate, isEditing]);
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
+    setBusy(true);
     try {
       clearError();
-      (onDelete ?? remove)(task.id);
+      await (onDelete ?? remove)(task.id);
     } catch (err) {
       console.error("Unable to delete task.", err);
+    } finally {
+      setBusy(false);
     }
   };
 
   const trimmedTitle = title.trim();
   const canSave = trimmedTitle.length > 0 && trimmedTitle.length <= 120;
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!canSave) return;
-
+    setBusy(true);
     try {
       clearError();
       const dueDateIso = dueDate ? new Date(dueDate).toISOString() : undefined;
-      update(task.id, {
+      await update(task.id, {
         title: trimmedTitle,
         description: description.trim() || undefined,
         dueDate: dueDateIso,
@@ -64,15 +68,20 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, onDelete }) => {
       setIsEditing(false);
     } catch (err) {
       console.error("Unable to update task.", err);
+    } finally {
+      setBusy(false);
     }
   };
 
-  const handleToggleStatus = () => {
+  const handleToggleStatus = async () => {
+    setBusy(true);
     try {
       clearError();
-      update(task.id, { status: isDone ? "todo" : "done" });
+      await update(task.id, { status: isDone ? "todo" : "done" });
     } catch (err) {
       console.error("Unable to toggle task status.", err);
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -147,10 +156,20 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, onDelete }) => {
       <div className="task-card__actions">
         {isEditing ? (
           <>
-            <button className="btn ghost" type="button" onClick={() => setIsEditing(false)}>
+            <button
+              className="btn ghost"
+              type="button"
+              onClick={() => setIsEditing(false)}
+              disabled={busy}
+            >
               {t.btnCancel}
             </button>
-            <button className="btn primary" type="button" onClick={handleSave} disabled={!canSave}>
+            <button
+              className="btn primary"
+              type="button"
+              onClick={handleSave}
+              disabled={!canSave || busy}
+            >
               {t.btnSave}
             </button>
           </>
@@ -159,17 +178,28 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, onDelete }) => {
             <Link className="btn ghost" to={`/tasks/${task.id}`}>
               {t.btnDetails}
             </Link>
-            <button className="btn ghost" type="button" onClick={() => setIsEditing(true)}>
+            <button
+              className="btn ghost"
+              type="button"
+              onClick={() => setIsEditing(true)}
+              disabled={busy}
+            >
               {t.btnEdit}
             </button>
             <button
               className={`btn ${isDone ? "ghost" : "accent-outline"}`}
               type="button"
               onClick={handleToggleStatus}
+              disabled={busy}
             >
               {isDone ? t.btnReopen : t.btnComplete}
             </button>
-            <button className="btn danger" type="button" onClick={handleDelete}>
+            <button
+              className="btn danger"
+              type="button"
+              onClick={handleDelete}
+              disabled={busy}
+            >
               {t.btnDelete}
             </button>
           </>

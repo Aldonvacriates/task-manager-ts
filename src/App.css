@@ -204,6 +204,53 @@ a:hover {
   display: block;
 }
 
+.user-pill__initial {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.auth-mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 4px;
+  background: var(--section-bg);
+  border-radius: var(--radius-md);
+}
+
+.auth-tab {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.auth-tab.active {
+  background: var(--surface-elevated);
+  color: var(--text);
+}
+
+.notice-banner {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--accent-bg);
+  color: var(--accent-soft);
+  font-size: 0.84rem;
+}
+
 .lang-switch {
   display: inline-flex;
   padding: 3px;

@@ -1,16 +1,17 @@
-import React from "react";
+import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTasks } from "../context/TaskContext";
 import { useLanguage } from "../context/LanguageContext";
-import { useOptionalAuth } from "../auth/useAuth";
+import { useAuth } from "../auth/useAuth";
 import { taskSchema, type TaskInput } from "../validation/taskSchema";
 import type { Task } from "../types/task";
 
 const TaskForm: React.FC = () => {
   const { create, clearError } = useTasks();
-  const { user } = useOptionalAuth();
+  const { user } = useAuth();
   const { t } = useLanguage();
+  const [submitting, setSubmitting] = useState(false);
 
   const {
     register,
@@ -35,22 +36,25 @@ const TaskForm: React.FC = () => {
   const watchedDue = watch("dueDate");
   const hasDraft = Boolean(watchedTitle || watchedDesc || watchedDue);
 
-  const onSubmit = (data: TaskInput) => {
+  const onSubmit = async (data: TaskInput) => {
     const payload: Omit<Task, "id" | "createdAt" | "updatedAt"> = {
       title: data.title.trim(),
       description: data.description?.trim() || undefined,
       status: data.status,
       priority: data.priority,
       dueDate: data.dueDate,
-      ownerId: user?.sub,
+      ownerId: user?.id,
     };
 
+    setSubmitting(true);
     try {
       clearError();
-      create(payload);
+      await create(payload);
       reset();
     } catch (err) {
       console.error("Unable to create task.", err);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -125,11 +129,11 @@ const TaskForm: React.FC = () => {
           className="btn ghost"
           type="button"
           onClick={() => reset()}
-          disabled={!hasDraft}
+          disabled={!hasDraft || submitting}
         >
           {t.btnClear}
         </button>
-        <button className="btn primary" type="submit">
+        <button className="btn primary" type="submit" disabled={submitting}>
           {t.btnAddTask}
         </button>
       </div>

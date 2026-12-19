@@ -6,7 +6,7 @@
 
 # Task Manager TS
 
-A bilingual (**EN / ES**) typed task manager built with **React 19, TypeScript 5.9, Vite 7, Zod 4, and Auth0**—featuring strict URL-synced search/filter state, shared schema validation across every form, one-click local Demo Mode, automated unit tests, and CI. Engineered by **[Aldo Website LLC](https://aldowebsitellc.com)**.
+A bilingual (**EN / ES**) full-stack typed task manager built with **React 19, TypeScript 5.9, Vite 7, Zod 4, and Supabase (Auth + PostgreSQL RLS)**—featuring strict URL-synced search/filter state, shared schema validation across every form, one-click local Demo Mode, automated unit tests, and CI. Engineered by **[Aldo Website LLC](https://aldowebsitellc.com)**.
 
 [![Live Demo](https://img.shields.io/badge/demo-Vercel-070b10?style=flat-square&logo=vercel)](https://task-manager-ts-six.vercel.app)
 [![Studio](https://img.shields.io/badge/studio-Aldo%20Website%20LLC-34d399?style=flat-square)](https://aldowebsitellc.com)
@@ -22,18 +22,18 @@ A bilingual (**EN / ES**) typed task manager built with **React 19, TypeScript 5
 
 ## Engineering Highlights
 
-- **Auth0 + instant Demo Mode:** `ProtectedRoute` ([`src/auth/AuthenticationGuard.tsx`](src/auth/AuthenticationGuard.tsx)) supports Auth0 SPA authentication while offering a one-click **Try live demo** workspace on `/login` and `/home` so reviewers can explore the full app immediately without creating an account.
+- **Real Supabase Auth + PostgreSQL Row Level Security:** Users can create an account or sign in with email/password on `/login`. Authenticated tasks persist in `public.task_manager_tasks` ([migration SQL](supabase/migrations/20261219194141_create_task_manager_tasks.sql)), protected by strict per-user RLS policies (`(select auth.uid()) = user_id`), explicit `REVOKE` from `anon`, and indexed `(user_id, created_at desc)` queries.
+- **One-click Demo Mode:** Reviewers can click **Try live demo** on `/login` to evaluate the full dashboard immediately using `localStorage` without creating an account.
 - **Validated URL state as the single source of truth:** [`src/lib/query.ts`](src/lib/query.ts) validates `q`, `status`, `priority`, `sort`, and `dir` query parameters against strict allow-lists, strips default values for clean URLs, and derives filtered/sorted views cleanly via `useMemo`.
 - **Shared Zod 4 schema validation:** [`src/validation/taskSchema.ts`](src/validation/taskSchema.ts) powers the Dashboard quick-add form ([`src/components/TaskForm.tsx`](src/components/TaskForm.tsx)), `/tasks/new`, and `/tasks/:id/edit` through `react-hook-form` + `zodResolver`, converting local `datetime-local` values into UTC ISO strings.
-- **Resilient error handling:** Typed `TaskServiceError` storage guards ([`src/services/taskService.ts`](src/services/taskService.ts)), dismissible inline error banners, root `AppErrorBoundary`, and a dedicated React Router `errorElement` ([`src/errors/RouteError.tsx`](src/errors/RouteError.tsx)).
-- **Bilingual `EN | ES` experience:** Instant language switcher ([`src/context/LanguageContext.tsx`](src/context/LanguageContext.tsx)) persisted in `localStorage`.
-- **Automated testing & CI:** **10 unit tests** covering URL query validation/sorting, `taskService` CRUD/error paths, and Zod schema/date helpers via Node's built-in test runner (`node --test`), verified on every push in [GitHub Actions](.github/workflows/ci.yml).
+- **Resilient error handling & bilingual UX (`EN | ES`):** Typed `TaskServiceError` storage guards, dismissible inline error banners, root `AppErrorBoundary`, React Router `errorElement` ([`src/errors/RouteError.tsx`](src/errors/RouteError.tsx)), and an instant English/Spanish toggle ([`src/context/LanguageContext.tsx`](src/context/LanguageContext.tsx)).
+- **Automated testing & CI:** **11 unit tests** covering URL query validation/sorting, `taskService` CRUD/multi-user isolation, and Zod schema/date helpers via Node's built-in test runner (`node --test`), verified on every push in [GitHub Actions](.github/workflows/ci.yml).
 
 ## Tech Stack
 
-- **Core:** React 19, TypeScript 5.9, Vite 7, React Router 7
+- **Frontend:** React 19, TypeScript 5.9, Vite 7, React Router 7
+- **Backend & Auth:** Supabase Auth, PostgreSQL with Row Level Security (`@supabase/supabase-js`)
 - **Forms & Validation:** React Hook Form, Zod 4, `@hookform/resolvers`
-- **Authentication:** Auth0 (`@auth0/auth0-react`) with local Demo Mode fallback
 - **Quality & CI:** ESLint 9 (`typescript-eslint`, `react-hooks`), Node built-in test runner (`node --test`), GitHub Actions, Vercel
 
 ## Getting Started
@@ -57,19 +57,16 @@ npm run build    # Type-check (tsc -b) and build production bundle
 npm run preview  # Serve the production build locally
 ```
 
-### Optional: Enable Auth0 Login
+### Enable Supabase Auth & Postgres
 
-Copy `.env.example` to `.env.local` and supply your Auth0 SPA credentials:
+Copy `.env.example` to `.env.local` and set your project values:
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `VITE_AUTH0_DOMAIN` | For Auth0 | Auth0 tenant domain |
-| `VITE_AUTH0_CLIENT_ID` | For Auth0 | Auth0 SPA client ID |
-| `VITE_AUTH0_AUDIENCE` | Optional | API audience if calling a protected backend |
-| `VITE_AUTH0_REDIRECT_URI` | Optional | Login callback URL (defaults to current origin) |
-| `VITE_AUTH0_LOGOUT_URI` | Optional | Return URL after logout (defaults to current origin) |
+| `VITE_SUPABASE_URL` | For cloud auth/DB | Supabase project URL |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | For cloud auth/DB | Supabase publishable API key (safe for browser clients; never use `service_role`) |
 
-Configure your Auth0 SPA with `http://localhost:5173/callback` (Allowed Callback URLs) and `http://localhost:5173` (Allowed Logout URLs & Web Origins).
+Apply the SQL migration in [`supabase/migrations/20261219194141_create_task_manager_tasks.sql`](supabase/migrations/20261219194141_create_task_manager_tasks.sql) to create `public.task_manager_tasks`, its index, `updated_at` trigger, and strict RLS policies.
 
 ## Project Structure
 
@@ -84,19 +81,21 @@ task-manager-ts/
 ├── public/
 │   ├── Logo.svg                    # Official Aldo Website LLC vector logo
 │   └── favicon.ico                 # Official Aldo Website LLC favicon
+├── supabase/
+│   └── migrations/                 # Postgres schema, indexes, trigger & strict RLS policies
 ├── src/
-│   ├── auth/                       # Auth0Provider, ProtectedRoute, useOptionalAuth + Demo Mode
-│   ├── components/                 # NavBar, Footer, TaskForm (Zod), FiltersBar, TaskList, TaskCard
-│   ├── context/                    # TaskContext & bilingual LanguageContext (EN/ES)
+│   ├── auth/                       # Supabase AuthProvider, ProtectedRoute, useAuth + Demo Mode
+│   ├── components/                 # NavBar, Footer, AuthFormCard, TaskForm, FiltersBar, TaskCard
+│   ├── context/                    # Dual-mode TaskContext (Postgres/local) & LanguageContext (EN/ES)
 │   ├── errors/                     # AppErrorBoundary & React Router RouteError
-│   ├── lib/                        # Validated URL query parser/sorter & date utilities
-│   ├── pages/                      # Dashboard, HomePage, LoginLanding, TaskCreate/Edit/Details, Profile
-│   ├── services/                   # taskService (typed localStorage CRUD + sample seeding)
+│   ├── lib/                        # Supabase client, validated URL query parser/sorter, date utils
+│   ├── pages/                      # Dashboard, LoginLanding, HomePage, TaskCreate/Edit/Details, Profile
+│   ├── services/                   # supabaseTaskService (Postgres RLS) & taskService (local Demo)
 │   ├── types/                      # Task entity types
 │   └── validation/                 # Shared Zod 4 taskSchema
 ├── tests/
 │   ├── query.test.ts               # URL parsing, sanitization, filtering & sorting tests
-│   ├── taskService.test.ts         # CRUD, error handling & seeding tests
+│   ├── taskService.test.ts         # CRUD, error handling, seeding & owner isolation tests
 │   └── taskSchema.test.ts          # Zod schema & datetime conversion tests
 ├── LICENSE                         # MIT License
 └── vercel.json                     # SPA fallback rewrite for Vercel

@@ -1,27 +1,18 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTasks } from "../context/TaskContext";
 import { useLanguage } from "../context/LanguageContext";
 import { TaskList } from "../components/TaskList";
-import { taskService } from "../services/taskService";
-import { useOptionalAuth } from "../auth/useAuth";
 import { FiltersBar } from "../components/FiltersBar";
 import { filterAndSortTasks, parseQuery, toQueryString } from "../lib/query";
 import TaskForm from "../components/TaskForm";
 import { TaskErrorBanner } from "../components/TaskErrorBanner";
 
 const Dashboard: React.FC = () => {
-  const { isAuthenticated, user } = useOptionalAuth();
-  const ownerScope = isAuthenticated ? user?.sub : undefined;
-  const { tasks, remove, reload, error, clearError } = useTasks();
+  const { tasks, isLoading, storageMode, remove, error, clearError } = useTasks();
   const { t } = useLanguage();
   const [sp, setSp] = useSearchParams();
   const q = useMemo(() => parseQuery(sp), [sp]);
-
-  useEffect(() => {
-    taskService.seed(ownerScope);
-    reload();
-  }, [ownerScope, reload]);
 
   const filtered = useMemo(() => filterAndSortTasks(tasks, q), [tasks, q]);
 
@@ -47,7 +38,9 @@ const Dashboard: React.FC = () => {
     <div className="container">
       <section className="hero-section" aria-labelledby="dash-heading">
         <div>
-          <span className="pill-badge">{t.dashBadge}</span>
+          <span className="pill-badge">
+            {storageMode === "supabase" ? t.cloudBadge : t.dashBadge}
+          </span>
           <h1 id="dash-heading">
             {t.dashTitlePrefix}
             <span className="hero-accent">{t.dashTitleAccent}</span>
@@ -97,7 +90,7 @@ const Dashboard: React.FC = () => {
       <section className="section-box" aria-labelledby="heading-quick-add">
         <div className="section-head">
           <h2 id="heading-quick-add">{t.secQuickAdd}</h2>
-          <p>{t.secQuickAddSub}</p>
+          <p>{storageMode === "supabase" ? t.secQuickAddCloud : t.secQuickAddSub}</p>
         </div>
         <TaskForm />
       </section>
@@ -114,7 +107,11 @@ const Dashboard: React.FC = () => {
           total={tasks.length}
           shown={filtered.length}
         />
-        <TaskList tasks={filtered} onDelete={remove} />
+        {isLoading ? (
+          <div className="empty-box">{t.loadingTasks}</div>
+        ) : (
+          <TaskList tasks={filtered} onDelete={remove} />
+        )}
       </section>
     </div>
   );

@@ -2,7 +2,7 @@
 import React from "react";
 import { Outlet, createBrowserRouter } from "react-router-dom";
 import { ProtectedRoute } from "./auth/AuthenticationGuard";
-import { AuthProviderWithNavigate } from "./auth/Auth0Provider";
+import { AuthProvider } from "./auth/AuthContext";
 import { TaskProvider } from "./context/TaskContext";
 import { NavBar } from "./components/NavBar";
 import Signup from "./pages/Signup";
@@ -20,7 +20,7 @@ import LoginLanding from "./pages/LoginLanding";
 import { RouteError } from "./errors/RouteError";
 
 const Layout: React.FC = () => (
-  <AuthProviderWithNavigate>
+  <AuthProvider>
     <TaskProvider>
       <div className="shell">
         <NavBar />
@@ -30,7 +30,7 @@ const Layout: React.FC = () => (
         <Footer />
       </div>
     </TaskProvider>
-  </AuthProviderWithNavigate>
+  </AuthProvider>
 );
 
 export const router = createBrowserRouter([

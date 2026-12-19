@@ -1,17 +1,15 @@
 import React from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { isAuthConfigured, useOptionalAuth } from "../auth/useAuth";
+import { useAuth } from "../auth/useAuth";
 import { useLanguage } from "../context/LanguageContext";
 
 export const NavBar: React.FC = () => {
-  const configured = isAuthConfigured();
-  const { isAuthenticated, isDemoMode, user, loginWithRedirect, logout, exitDemoMode } =
-    useOptionalAuth();
+  const { isConfigured, isAuthenticated, isDemoMode, user, signOut, exitDemoMode } =
+    useAuth();
   const { lang, setLang, t } = useLanguage();
   const navigate = useNavigate();
 
-  const canAccessWorkspace = !configured || isAuthenticated || isDemoMode;
-  const userLabel = user?.given_name || user?.name || user?.email || t.navProfile;
+  const canAccessWorkspace = !isConfigured || isAuthenticated || isDemoMode;
 
   return (
     <header className="topbar">
@@ -40,16 +38,10 @@ export const NavBar: React.FC = () => {
       <div className="topbar-actions">
         {isAuthenticated && user ? (
           <Link className="user-pill" to="/profile">
-            {user.picture && (
-              <img
-                className="user-pill__avatar"
-                src={user.picture}
-                alt=""
-                width={22}
-                height={22}
-              />
-            )}
-            <span>{userLabel}</span>
+            <span className="user-pill__initial" aria-hidden="true">
+              {user.name.slice(0, 1).toUpperCase()}
+            </span>
+            <span>{user.name}</span>
           </Link>
         ) : (
           isDemoMode && (
@@ -79,9 +71,16 @@ export const NavBar: React.FC = () => {
           </button>
         </div>
 
-        {configured ? (
+        {isConfigured ? (
           isAuthenticated ? (
-            <button type="button" className="btn ghost" onClick={() => logout()}>
+            <button
+              type="button"
+              className="btn ghost"
+              onClick={async () => {
+                await signOut();
+                navigate("/login", { replace: true });
+              }}
+            >
               {t.logout}
             </button>
           ) : (
@@ -98,18 +97,9 @@ export const NavBar: React.FC = () => {
                   {t.exitDemo}
                 </button>
               )}
-              <button
-                type="button"
-                className="btn primary"
-                onClick={() =>
-                  loginWithRedirect({
-                    appState: { returnTo: "/tasks" },
-                    authorizationParams: { prompt: "login" },
-                  })
-                }
-              >
+              <Link className="btn primary" to="/login">
                 {t.login}
-              </button>
+              </Link>
             </>
           )
         ) : (

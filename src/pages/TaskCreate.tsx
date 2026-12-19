@@ -1,18 +1,19 @@
-import React from "react";
+import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { taskSchema } from "../validation/taskSchema";
-import type { TaskInput } from "../validation/taskSchema";
+import { taskSchema, type TaskInput } from "../validation/taskSchema";
 import { useTasks } from "../context/TaskContext";
 import { useNavigate } from "react-router-dom";
-import { useOptionalAuth } from "../auth/useAuth";
+import { useAuth } from "../auth/useAuth";
 import type { Task } from "../types/task";
 import { TaskErrorBanner } from "../components/TaskErrorBanner";
 
 const TaskCreate: React.FC = () => {
-  const { user } = useOptionalAuth();
+  const { user } = useAuth();
   const { create, clearError, error } = useTasks();
-  const n = useNavigate();
+  const navigate = useNavigate();
+  const [submitting, setSubmitting] = useState(false);
+
   const {
     register,
     handleSubmit,
@@ -23,96 +24,99 @@ const TaskCreate: React.FC = () => {
     defaultValues: { status: "todo", priority: "medium", dueDate: "" },
   });
 
-  const onSubmit = (data: TaskInput) => {
+  const onSubmit = async (data: TaskInput) => {
     const payload: Omit<Task, "id" | "createdAt" | "updatedAt"> = {
       ...data,
-      ownerId: user?.sub,
+      ownerId: user?.id,
     };
+    setSubmitting(true);
     try {
       clearError();
-      const newTask = create(payload);
-      n(`/tasks/${newTask.id}`);
+      const newTask = await create(payload);
+      navigate(`/tasks/${newTask.id}`);
     } catch (err) {
       console.error("Unable to create task.", err);
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
     <div className="container">
-      <div className="header">
-        <h2>New Task</h2>
-      </div>
       <TaskErrorBanner message={error} onDismiss={clearError} />
-      <form className="panel grid cols-2" onSubmit={handleSubmit(onSubmit)}>
-        <div className="grid">
-          <label>
-            Title
-            <input className="input" {...register("title")} />
-          </label>
-          {errors.title && (
-            <span className="small" style={{ color: "salmon" }}>
-              {errors.title.message}
-            </span>
-          )}
+      <section className="section-box">
+        <div className="section-head">
+          <h2>New task</h2>
+          <p>Validated with Zod before saving.</p>
         </div>
-        <div>
-          <label>
-            Priority
-            <select className="select" {...register("priority")}>
+        <form className="grid cols-2" onSubmit={handleSubmit(onSubmit)} noValidate>
+          <div className="field">
+            <label className="field-label" htmlFor="create-title">
+              Title
+            </label>
+            <input id="create-title" className="input" {...register("title")} />
+            {errors.title && <span className="field-error">{errors.title.message}</span>}
+          </div>
+
+          <div className="field">
+            <label className="field-label" htmlFor="create-priority">
+              Priority
+            </label>
+            <select id="create-priority" className="select" {...register("priority")}>
               <option value="low">Low</option>
               <option value="medium">Medium</option>
               <option value="high">High</option>
             </select>
-          </label>
-        </div>
-        <div>
-          <label>
-            Status
-            <select className="select" {...register("status")}>
-              <option value="todo">To Do</option>
-              <option value="in_progress">In Progress</option>
+          </div>
+
+          <div className="field">
+            <label className="field-label" htmlFor="create-status">
+              Status
+            </label>
+            <select id="create-status" className="select" {...register("status")}>
+              <option value="todo">To do</option>
+              <option value="in_progress">In progress</option>
               <option value="done">Done</option>
             </select>
-          </label>
-        </div>
-        <div className="grid">
-          <label>
-            Due Date
+          </div>
+
+          <div className="field">
+            <label className="field-label" htmlFor="create-due">
+              Due date
+            </label>
             <input
+              id="create-due"
               type="datetime-local"
               className="input"
               {...register("dueDate")}
             />
-          </label>
-          {errors.dueDate && (
-            <span className="small" style={{ color: "salmon" }}>
-              {errors.dueDate.message}
-            </span>
-          )}
-        </div>
-        <div className="grid" style={{ gridColumn: "1/-1" }}>
-          <label>
-            Description
+            {errors.dueDate && <span className="field-error">{errors.dueDate.message}</span>}
+          </div>
+
+          <div className="field" style={{ gridColumn: "1 / -1" }}>
+            <label className="field-label" htmlFor="create-desc">
+              Description
+            </label>
             <textarea
-              rows={6}
+              id="create-desc"
+              rows={5}
               className="textarea"
               {...register("description")}
             />
-          </label>
-        </div>
-        <div
-          className="row"
-          style={{ gridColumn: "1/-1", justifyContent: "flex-end" }}
-        >
-          <button className="btn ghost" type="button" onClick={() => n(-1)}>
-            Cancel
-          </button>
-          <button className="btn primary" type="submit">
-            Create
-          </button>
-        </div>
-      </form>
+          </div>
+
+          <div className="row" style={{ gridColumn: "1 / -1", justifyContent: "flex-end" }}>
+            <button className="btn ghost" type="button" onClick={() => navigate(-1)}>
+              Cancel
+            </button>
+            <button className="btn primary" type="submit" disabled={submitting}>
+              Create task
+            </button>
+          </div>
+        </form>
+      </section>
     </div>
   );
 };
+
 export default TaskCreate;
