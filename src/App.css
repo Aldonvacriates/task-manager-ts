@@ -1,19 +1,19 @@
 :root {
-  --bg: #070b10;
-  --section-bg: #0c121b;
-  --surface: #111926;
-  --surface-elevated: #172233;
-  --surface-hover: #1e2c42;
-  --subtle-border: rgba(148, 163, 184, 0.14);
-  --focus-border: rgba(52, 211, 153, 0.55);
+  --bg: #0a0d1f;
+  --section-bg: #111631;
+  --surface: #171e40;
+  --surface-elevated: #1f2852;
+  --surface-hover: #283468;
+  --subtle-border: rgba(148, 163, 184, 0.16);
+  --focus-border: rgba(129, 140, 248, 0.6);
   --text: #f1f5f9;
-  --muted: #94a3b8;
+  --muted: #9aa7c4;
   --subtle: #64748b;
-  --accent: #34d399;
-  --accent-bright: #10b981;
-  --accent-ink: #04130d;
-  --accent-soft: #a7f3d0;
-  --accent-bg: rgba(52, 211, 153, 0.12);
+  --accent: #818cf8;
+  --accent-bright: #a5b4fc;
+  --accent-ink: #0b0d24;
+  --accent-soft: #c7d2fe;
+  --accent-bg: rgba(129, 140, 248, 0.16);
   --ok: #34d399;
   --warn: #fbbf24;
   --warn-bg: rgba(251, 191, 36, 0.13);
@@ -51,7 +51,7 @@ body {
   line-height: 1.5;
   color: var(--text);
   background-color: var(--bg);
-  background-image: radial-gradient(920px 440px at 18% -10%, rgba(52, 211, 153, 0.1), transparent 65%);
+  background-image: radial-gradient(920px 440px at 18% -10%, rgba(129, 140, 248, 0.15), transparent 65%);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -560,7 +560,7 @@ a:hover {
 }
 
 .btn.accent-outline:hover:not(:disabled) {
-  background: rgba(52, 211, 153, 0.2);
+  background: rgba(129, 140, 248, 0.24);
 }
 
 .btn.ghost {
