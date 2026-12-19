@@ -1,9 +1,13 @@
+import { useCallback, useEffect, useState } from "react";
 import {
   useAuth0,
   type LogoutOptions,
   type RedirectLoginOptions,
   type User,
 } from "@auth0/auth0-react";
+
+const DEMO_MODE_KEY = "tm_demo_mode";
+const DEMO_EVENT = "tm-demo-mode-change";
 
 type OptionalUser = Pick<
   User,
@@ -13,9 +17,12 @@ type OptionalUser = Pick<
 export type OptionalAuth = {
   isAuthenticated: boolean;
   isLoading: boolean;
+  isDemoMode: boolean;
   user?: OptionalUser;
   loginWithRedirect: (options?: RedirectLoginOptions) => Promise<void>;
   logout: (options?: LogoutOptions) => void;
+  enterDemoMode: () => void;
+  exitDemoMode: () => void;
 };
 
 export function isAuthConfigured(): boolean {
@@ -24,33 +31,83 @@ export function isAuthConfigured(): boolean {
   return Boolean(domain && clientId);
 }
 
+function readDemoFlag(): boolean {
+  try {
+    return sessionStorage.getItem(DEMO_MODE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeDemoFlag(enabled: boolean): void {
+  try {
+    if (enabled) {
+      sessionStorage.setItem(DEMO_MODE_KEY, "1");
+    } else {
+      sessionStorage.removeItem(DEMO_MODE_KEY);
+    }
+    window.dispatchEvent(new Event(DEMO_EVENT));
+  } catch {
+    // Ignore storage failures in restricted browsing contexts
+  }
+}
+
 export function useOptionalAuth(): OptionalAuth {
+  const [isDemoMode, setIsDemoMode] = useState<boolean>(readDemoFlag);
+
+  useEffect(() => {
+    const sync = () => setIsDemoMode(readDemoFlag());
+    window.addEventListener(DEMO_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(DEMO_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
+
+  const enterDemoMode = useCallback(() => {
+    writeDemoFlag(true);
+    setIsDemoMode(true);
+  }, []);
+
+  const exitDemoMode = useCallback(() => {
+    writeDemoFlag(false);
+    setIsDemoMode(false);
+  }, []);
+
   const defaultReturnTo =
     (import.meta.env.VITE_AUTH0_LOGOUT_URI as string | undefined) ??
     window.location.origin;
 
   if (isAuthConfigured()) {
+    // isAuthConfigured() is build-time constant (import.meta.env), so hook order never changes.
     // eslint-disable-next-line react-hooks/rules-of-hooks
     const auth = useAuth0();
     return {
       isAuthenticated: auth.isAuthenticated,
       isLoading: auth.isLoading,
+      isDemoMode,
       user: auth.user as OptionalUser | undefined,
       loginWithRedirect: (options) => auth.loginWithRedirect(options),
-      logout: (options) =>
+      logout: (options) => {
+        writeDemoFlag(false);
         auth.logout({
           ...options,
           logoutParams: {
             returnTo: defaultReturnTo,
             ...(options?.logoutParams ?? {}),
           },
-        }),
+        });
+      },
+      enterDemoMode,
+      exitDemoMode,
     };
   }
 
   return {
     isAuthenticated: false,
     isLoading: false,
+    isDemoMode: true,
     user: undefined,
     loginWithRedirect: async () => {
       throw new Error(
@@ -58,5 +115,7 @@ export function useOptionalAuth(): OptionalAuth {
       );
     },
     logout: () => undefined,
+    enterDemoMode,
+    exitDemoMode,
   };
 }

@@ -16,12 +16,17 @@ import TaskDetails from "./pages/TaskDetails";
 import TaskEdit from "./pages/TaskEdit";
 import NotFound from "./pages/NotFound";
 import LoginLanding from "./pages/LoginLanding";
+import { RouteError } from "./errors/RouteError";
 
 const Layout: React.FC = () => (
   <AuthProviderWithNavigate>
-    <NavBar />
-    <Outlet />
-    <Footer />
+    <div className="shell">
+      <NavBar />
+      <main className="main-stack">
+        <Outlet />
+      </main>
+      <Footer />
+    </div>
   </AuthProviderWithNavigate>
 );
 
@@ -29,6 +34,7 @@ export const router = createBrowserRouter([
   {
     path: "/",
     element: <Layout />,
+    errorElement: <RouteError />,
     children: [
       { path: "home", element: <HomePage /> },
       {
@@ -79,10 +85,7 @@ export const router = createBrowserRouter([
           </ProtectedRoute>
         ),
       },
-      {
-        path: "login",
-        element: <LoginLanding />,
-      },
+      { path: "login", element: <LoginLanding /> },
       { path: "signin", element: <Signin /> },
       { path: "signup", element: <Signup /> },
       { path: "callback", element: <AuthCallback /> },

@@ -1,89 +1,109 @@
+<p align="left">
+  <a href="https://aldowebsitellc.com">
+    <img src="public/Logo.svg" alt="Aldo Website LLC logo" width="48" height="48" />
+  </a>
+</p>
+
 # Task Manager TS
 
-A typed task manager built with React 19, TypeScript and Vite, with Auth0 login, protected routes and filters that live in the URL. It is a frontend-only project for practicing typed React patterns; tasks are stored in the browser's localStorage, not on a server.
+A bilingual (**EN / ES**) typed task manager built with **React 19, TypeScript 5.9, Vite 7, Zod 4, and Auth0**—featuring strict URL-synced search/filter state, shared schema validation across every form, one-click local Demo Mode, automated unit tests, and CI. Engineered by **[Aldo Website LLC](https://aldowebsitellc.com)**.
 
-**Live demo:** https://task-manager-ts-six.vercel.app
+[![Live Demo](https://img.shields.io/badge/demo-Vercel-070b10?style=flat-square&logo=vercel)](https://task-manager-ts-six.vercel.app)
+[![Studio](https://img.shields.io/badge/studio-Aldo%20Website%20LLC-34d399?style=flat-square)](https://aldowebsitellc.com)
+[![CI](https://github.com/Aldonvacriates/task-manager-ts/actions/workflows/ci.yml/badge.svg)](https://github.com/Aldonvacriates/task-manager-ts/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-34d399?style=flat-square)](LICENSE)
 
-Personal project, built in November 2025.
+![Task Manager TS desktop preview](docs/preview-desktop.png)
 
-## Features
+## Live Demo & Studio
 
-- Create, view, edit and delete tasks with a title, description, status (to do / in progress / done), priority (low / medium / high) and optional due date
-- Search by title or description, filter by status and priority, and sort by created date, due date or title (ascending or descending)
-- Filter, search and sort state is kept in URL query params, so a filtered view can be bookmarked or shared and survives a refresh
-- Auth0 login and logout; the dashboard, task pages and profile page are behind a protected route
-- Tasks persist across reloads in localStorage
-- Storage errors are shown in a dismissible banner, and an app-level error boundary (`AppErrorBoundary`) wraps the router and providers
+- **Live Demo (Vercel):** https://task-manager-ts-six.vercel.app
+- **Portfolio & Studio:** [aldowebsitellc.com](https://aldowebsitellc.com) · [Case Studies](https://aldowebsitellc.com/proof) · [Contact](https://aldowebsitellc.com/contact)
 
-## Tech stack
+## Engineering Highlights
 
-React 19, TypeScript 5.9, Vite 7, React Router 7, Auth0 (`@auth0/auth0-react`), react-hook-form, zod 4, ESLint. Deployed on Vercel.
+- **Auth0 + instant Demo Mode:** `ProtectedRoute` ([`src/auth/AuthenticationGuard.tsx`](src/auth/AuthenticationGuard.tsx)) supports Auth0 SPA authentication while offering a one-click **Try live demo** workspace on `/login` and `/home` so reviewers can explore the full app immediately without creating an account.
+- **Validated URL state as the single source of truth:** [`src/lib/query.ts`](src/lib/query.ts) validates `q`, `status`, `priority`, `sort`, and `dir` query parameters against strict allow-lists, strips default values for clean URLs, and derives filtered/sorted views cleanly via `useMemo`.
+- **Shared Zod 4 schema validation:** [`src/validation/taskSchema.ts`](src/validation/taskSchema.ts) powers the Dashboard quick-add form ([`src/components/TaskForm.tsx`](src/components/TaskForm.tsx)), `/tasks/new`, and `/tasks/:id/edit` through `react-hook-form` + `zodResolver`, converting local `datetime-local` values into UTC ISO strings.
+- **Resilient error handling:** Typed `TaskServiceError` storage guards ([`src/services/taskService.ts`](src/services/taskService.ts)), dismissible inline error banners, root `AppErrorBoundary`, and a dedicated React Router `errorElement` ([`src/errors/RouteError.tsx`](src/errors/RouteError.tsx)).
+- **Bilingual `EN | ES` experience:** Instant language switcher ([`src/context/LanguageContext.tsx`](src/context/LanguageContext.tsx)) persisted in `localStorage`.
+- **Automated testing & CI:** **10 unit tests** covering URL query validation/sorting, `taskService` CRUD/error paths, and Zod schema/date helpers via Node's built-in test runner (`node --test`), verified on every push in [GitHub Actions](.github/workflows/ci.yml).
 
-## How it works
+## Tech Stack
 
-- **Protected routes with an Auth0 fallback.** `src/auth/AuthenticationGuard.tsx` wraps the private routes in `src/routes.tsx` and redirects signed-out users to `/login`. The Auth0 provider (`src/auth/Auth0Provider.tsx`) sits inside the router so it can navigate after the login redirect. If the Auth0 domain or client ID is missing, the provider is skipped, protected routes render directly and the `useOptionalAuth` hook (`src/auth/useAuth.ts`) returns a signed-out stub, so the app still runs locally without an Auth0 tenant.
-- **URL as the source of truth for filters.** `src/lib/query.ts` parses and serializes the `q`, `status`, `priority`, `sort` and `dir` params. `src/pages/Dashboard.tsx` reads them with `useSearchParams` and derives the filtered, sorted list with `useMemo` instead of keeping a separate copy in state.
-- **Context store over a storage service.** `src/context/TaskContext.tsx` provides tasks plus `create` / `update` / `remove` through a typed `useTasks` hook. It calls `src/services/taskService.ts`, which reads and writes the `tm_tasks_v1` localStorage key and throws a `TaskServiceError` on bad or unwritable data; the context turns that into an error message for the UI. Components read and write tasks through the context; the one direct call is the dashboard using `taskService.seed()` to add a sample task when storage is empty.
-- **Schema-validated forms.** `src/validation/taskSchema.ts` defines the task schema in zod, and the New Task and Edit Task pages (`src/pages/TaskCreate.tsx`, `src/pages/TaskEdit.tsx`) use it through react-hook-form's `zodResolver`. The quick-add form on the dashboard (`src/components/TaskForm.tsx`) uses plain controlled inputs instead.
+- **Core:** React 19, TypeScript 5.9, Vite 7, React Router 7
+- **Forms & Validation:** React Hook Form, Zod 4, `@hookform/resolvers`
+- **Authentication:** Auth0 (`@auth0/auth0-react`) with local Demo Mode fallback
+- **Quality & CI:** ESLint 9 (`typescript-eslint`, `react-hooks`), Node built-in test runner (`node --test`), GitHub Actions, Vercel
 
-## Getting started
+## Getting Started
 
-Prerequisites: Node.js 20.19+ or 22.12+ (required by Vite 7) and npm.
+Prerequisites: Node.js 22+ (or Node.js 24 for native TypeScript test execution) and npm.
 
 ```bash
+git clone https://github.com/Aldonvacriates/task-manager-ts.git
+cd task-manager-ts
 npm install
-cp .env.example .env.local   # then fill in your Auth0 values
-npm run dev                  # http://localhost:5173
+npm run dev      # http://localhost:5173 (runs immediately in local demo mode)
 ```
-
-### Environment variables
-
-See [`.env.example`](.env.example):
-
-| Variable | Required | Purpose |
-| --- | --- | --- |
-| `VITE_AUTH0_DOMAIN` | for login | Auth0 tenant domain |
-| `VITE_AUTH0_CLIENT_ID` | for login | Auth0 SPA client ID |
-| `VITE_AUTH0_AUDIENCE` | no | API audience, only if you call a protected API |
-| `VITE_AUTH0_REDIRECT_URI` | no | Login callback URL (defaults to the current origin) |
-| `VITE_AUTH0_LOGOUT_URI` | no | Where to return after logout (defaults to the current origin) |
-
-To set up Auth0, create a **Single Page Application** in the [Auth0 Dashboard](https://manage.auth0.com/) and add:
-
-- Allowed Callback URLs: `http://localhost:5173/callback`
-- Allowed Logout URLs: `http://localhost:5173`
-- Allowed Web Origins: `http://localhost:5173`
-
-Restart the dev server after changing env vars.
 
 ### Scripts
 
-- `npm run dev` - start the Vite dev server
-- `npm run build` - type-check (`tsc -b`) and build for production
-- `npm run preview` - serve the production build
-- `npm run lint` - run ESLint
-
-There are no automated tests yet; `npm run lint` and `npm run build` are the current checks.
-
-## Project structure
-
-```
-src/
-  auth/         Auth0 provider, protected route, useOptionalAuth hook
-  components/   NavBar, FiltersBar, TaskList, TaskCard, TaskForm, ...
-  context/      TaskProvider and useTasks
-  errors/       AppErrorBoundary
-  lib/          URL query parsing and serialization
-  pages/        Dashboard, TaskCreate, TaskEdit, TaskDetails, Profile, auth pages
-  services/     taskService (localStorage CRUD)
-  types/        Task types
-  validation/   zod schemas
+```bash
+npm run dev      # Start Vite development server
+npm run lint     # Run ESLint across the codebase
+npm test         # Run unit tests (node --test tests/*.test.ts)
+npm run build    # Type-check (tsc -b) and build production bundle
+npm run preview  # Serve the production build locally
 ```
 
-## What I'd improve next
+### Optional: Enable Auth0 Login
 
-- Add a route `errorElement`. Render errors inside a route currently show React Router's default error screen instead of `AppErrorBoundary`.
-- Replace localStorage with a real API. Tasks are stored per browser and are not filtered by the signed-in user, even though each task records an `ownerId`.
-- Add unit tests for `taskService` and `lib/query.ts`.
-- Validate URL params in `parseQuery` (they are currently cast, not checked) and move the dashboard quick-add form onto the shared zod schema.
-- Remove leftovers: the unused `src/App.jsx` and the `@sentry/*` dependencies, which are installed but not wired up.
+Copy `.env.example` to `.env.local` and supply your Auth0 SPA credentials:
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `VITE_AUTH0_DOMAIN` | For Auth0 | Auth0 tenant domain |
+| `VITE_AUTH0_CLIENT_ID` | For Auth0 | Auth0 SPA client ID |
+| `VITE_AUTH0_AUDIENCE` | Optional | API audience if calling a protected backend |
+| `VITE_AUTH0_REDIRECT_URI` | Optional | Login callback URL (defaults to current origin) |
+| `VITE_AUTH0_LOGOUT_URI` | Optional | Return URL after logout (defaults to current origin) |
+
+Configure your Auth0 SPA with `http://localhost:5173/callback` (Allowed Callback URLs) and `http://localhost:5173` (Allowed Logout URLs & Web Origins).
+
+## Project Structure
+
+```text
+task-manager-ts/
+├── .github/
+│   └── workflows/
+│       └── ci.yml                  # ESLint, unit tests, type-check & production build
+├── docs/
+│   ├── preview-desktop.png         # Desktop dashboard screenshot
+│   └── preview-mobile.png          # Mobile responsive screenshot
+├── public/
+│   ├── Logo.svg                    # Official Aldo Website LLC vector logo
+│   └── favicon.ico                 # Official Aldo Website LLC favicon
+├── src/
+│   ├── auth/                       # Auth0Provider, ProtectedRoute, useOptionalAuth + Demo Mode
+│   ├── components/                 # NavBar, Footer, TaskForm (Zod), FiltersBar, TaskList, TaskCard
+│   ├── context/                    # TaskContext & bilingual LanguageContext (EN/ES)
+│   ├── errors/                     # AppErrorBoundary & React Router RouteError
+│   ├── lib/                        # Validated URL query parser/sorter & date utilities
+│   ├── pages/                      # Dashboard, HomePage, LoginLanding, TaskCreate/Edit/Details, Profile
+│   ├── services/                   # taskService (typed localStorage CRUD + sample seeding)
+│   ├── types/                      # Task entity types
+│   └── validation/                 # Shared Zod 4 taskSchema
+├── tests/
+│   ├── query.test.ts               # URL parsing, sanitization, filtering & sorting tests
+│   ├── taskService.test.ts         # CRUD, error handling & seeding tests
+│   └── taskSchema.test.ts          # Zod schema & datetime conversion tests
+├── LICENSE                         # MIT License
+└── vercel.json                     # SPA fallback rewrite for Vercel
+```
+
+## Author & License
+
+Engineered by **Aldo Herrera** — Founder of **[Aldo Website LLC](https://aldowebsitellc.com)** (*Software Engineering Studio · Park City, UT*).
+
+Released under the [MIT License](LICENSE).

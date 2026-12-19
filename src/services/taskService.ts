@@ -13,11 +13,17 @@ function nowISO(): string {
   return new Date().toISOString();
 }
 
+function offsetDaysISO(days: number): string {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  date.setMinutes(0, 0, 0);
+  return date.toISOString();
+}
+
 function ensureId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID();
   }
-  // Fallback for environments without randomUUID support.
   return Math.random().toString(36).slice(2, 10);
 }
 
@@ -80,16 +86,39 @@ export const taskService = {
     }
     writeTasks(next);
   },
-  seed(ownerId?: string) {
+  seed(ownerId?: string): void {
     try {
       if (readTasks().length) return;
-      this.create({
-        title: "Sample Task",
-        description: "Edit me!",
-        status: "todo",
-        priority: "medium",
-        ownerId,
-      });
+      const samples: Array<Omit<Task, "id" | "createdAt" | "updatedAt">> = [
+        {
+          title: "Finalize Q4 release checklist",
+          description: "Verify Auth0 callback URLs, strict URL filter validation, and production build checks before launch.",
+          status: "in_progress",
+          priority: "high",
+          dueDate: offsetDaysISO(2),
+          ownerId,
+        },
+        {
+          title: "Audit mobile responsiveness on task cards",
+          description: "Confirm single-column spacing, keyboard focus outlines, and touch targets across 390px viewports.",
+          status: "todo",
+          priority: "medium",
+          dueDate: offsetDaysISO(5),
+          ownerId,
+        },
+        {
+          title: "Review Zod schema error states",
+          description: "Ensure quick-add, create, and edit forms share identical validation rules and clear inline feedback.",
+          status: "done",
+          priority: "low",
+          dueDate: offsetDaysISO(-1),
+          ownerId,
+        },
+      ];
+      // Insert in reverse so the high-priority active task appears first
+      for (const sample of samples.reverse()) {
+        this.create(sample);
+      }
     } catch (error) {
       console.warn("Unable to seed tasks.", error);
     }

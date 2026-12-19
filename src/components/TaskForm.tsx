@@ -1,173 +1,136 @@
-import React, { useMemo, useState } from "react";
+import React from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useTasks } from "../context/TaskContext";
-import type { Task } from "../types/task";
+import { useLanguage } from "../context/LanguageContext";
 import { useOptionalAuth } from "../auth/useAuth";
-
-const statusOptions: Array<{ label: string; value: Task["status"] }> = [
-  { label: "To Do", value: "todo" },
-  { label: "In Progress", value: "in_progress" },
-  { label: "Done", value: "done" },
-];
-
-const priorityOptions: Array<{ label: string; value: Task["priority"] }> = [
-  { label: "Low", value: "low" },
-  { label: "Medium", value: "medium" },
-  { label: "High", value: "high" },
-];
+import { taskSchema, type TaskInput } from "../validation/taskSchema";
+import type { Task } from "../types/task";
 
 const TaskForm: React.FC = () => {
   const { create, clearError } = useTasks();
   const { user } = useOptionalAuth();
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [status, setStatus] = useState<Task["status"]>("todo");
-  const [priority, setPriority] = useState<Task["priority"]>("medium");
-  const [dueDate, setDueDate] = useState<string>("");
+  const { t } = useLanguage();
 
-  const resetForm = () => {
-    setTitle("");
-    setDescription("");
-    setStatus("todo");
-    setPriority("medium");
-    setDueDate("");
-  };
+  const {
+    register,
+    handleSubmit,
+    reset,
+    watch,
+    formState: { errors },
+  } = useForm<TaskInput>({
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    resolver: zodResolver(taskSchema) as any,
+    defaultValues: {
+      title: "",
+      description: "",
+      status: "todo",
+      priority: "medium",
+      dueDate: "",
+    },
+  });
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const watchedTitle = watch("title");
+  const watchedDesc = watch("description");
+  const watchedDue = watch("dueDate");
+  const hasDraft = Boolean(watchedTitle || watchedDesc || watchedDue);
 
-    const trimmedTitle = title.trim();
-    const trimmedDescription = description.trim();
-
-    const dueDateIso = dueDate ? new Date(dueDate).toISOString() : undefined;
+  const onSubmit = (data: TaskInput) => {
     const payload: Omit<Task, "id" | "createdAt" | "updatedAt"> = {
-      title: trimmedTitle,
-      description: trimmedDescription ? trimmedDescription : undefined,
-      status,
-      priority,
-      dueDate: dueDateIso,
+      title: data.title.trim(),
+      description: data.description?.trim() || undefined,
+      status: data.status,
+      priority: data.priority,
+      dueDate: data.dueDate,
       ownerId: user?.sub,
     };
 
     try {
       clearError();
       create(payload);
-      resetForm();
+      reset();
     } catch (err) {
       console.error("Unable to create task.", err);
     }
   };
 
-  const canSubmit = useMemo(
-    () => title.trim().length > 0,
-    [title]
-  );
-
   return (
-    <form className="panel" onSubmit={handleSubmit}>
-      <div className="grid" style={{ gap: 12 }}>
-        <label>
-          <span className="small" style={{ display: "block", marginBottom: 6 }}>
-            Task title
-          </span>
-          <input
-            className="input"
-            placeholder="Plan the next big thing"
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            required
-          />
+    <form className="grid" onSubmit={handleSubmit(onSubmit)} noValidate>
+      <div className="field">
+        <label className="field-label" htmlFor="quick-title">
+          {t.fieldTitle}
         </label>
-        <div
-          className="grid"
-          style={{
-            gap: 12,
-            gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
-          }}
-        >
-          <label>
-            <span
-              className="small"
-              style={{ display: "block", marginBottom: 6 }}
-            >
-              Status
-            </span>
-            <select
-              className="select"
-              value={status}
-              onChange={(event) =>
-                setStatus(event.target.value as Task["status"])
-              }
-            >
-              {statusOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span
-              className="small"
-              style={{ display: "block", marginBottom: 6 }}
-            >
-              Priority
-            </span>
-            <select
-              className="select"
-              value={priority}
-              onChange={(event) =>
-                setPriority(event.target.value as Task["priority"])
-              }
-            >
-              {priorityOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span
-              className="small"
-              style={{ display: "block", marginBottom: 6 }}
-            >
-              Due date (optional)
-            </span>
-            <input
-              className="input"
-              type="datetime-local"
-              value={dueDate}
-              onChange={(event) => setDueDate(event.target.value)}
-            />
-          </label>
-        </div>
-        <label>
-          <span className="small" style={{ display: "block", marginBottom: 6 }}>
-            Description (optional)
-          </span>
-          <textarea
-            className="textarea"
-            rows={4}
-            placeholder="Add notes, context, or a clear call-to-action."
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-          />
-        </label>
+        <input
+          id="quick-title"
+          className="input"
+          placeholder={t.phTitle}
+          {...register("title")}
+        />
+        {errors.title && <span className="field-error">{errors.title.message}</span>}
       </div>
-      <div
-        className="row"
-        style={{ justifyContent: "flex-end", marginTop: 16, gap: 12 }}
-      >
+
+      <div className="grid cols-3">
+        <div className="field">
+          <label className="field-label" htmlFor="quick-status">
+            {t.fieldStatus}
+          </label>
+          <select id="quick-status" className="select" {...register("status")}>
+            <option value="todo">{t.statusTodo}</option>
+            <option value="in_progress">{t.statusProgress}</option>
+            <option value="done">{t.statusDone}</option>
+          </select>
+        </div>
+
+        <div className="field">
+          <label className="field-label" htmlFor="quick-priority">
+            {t.fieldPriority}
+          </label>
+          <select id="quick-priority" className="select" {...register("priority")}>
+            <option value="low">{t.prioLow}</option>
+            <option value="medium">{t.prioMedium}</option>
+            <option value="high">{t.prioHigh}</option>
+          </select>
+        </div>
+
+        <div className="field">
+          <label className="field-label" htmlFor="quick-due">
+            {t.fieldDue}
+          </label>
+          <input
+            id="quick-due"
+            className="input"
+            type="datetime-local"
+            {...register("dueDate")}
+          />
+          {errors.dueDate && <span className="field-error">{errors.dueDate.message}</span>}
+        </div>
+      </div>
+
+      <div className="field">
+        <label className="field-label" htmlFor="quick-desc">
+          {t.fieldDesc}
+        </label>
+        <textarea
+          id="quick-desc"
+          className="textarea"
+          rows={3}
+          placeholder={t.phDesc}
+          {...register("description")}
+        />
+        {errors.description && <span className="field-error">{errors.description.message}</span>}
+      </div>
+
+      <div className="row" style={{ justifyContent: "flex-end" }}>
         <button
           className="btn ghost"
           type="button"
-          onClick={resetForm}
-          disabled={!title && !description && !dueDate}
+          onClick={() => reset()}
+          disabled={!hasDraft}
         >
-          Clear
+          {t.btnClear}
         </button>
-        <button className="btn primary" type="submit" disabled={!canSubmit}>
-          Add Task
+        <button className="btn primary" type="submit">
+          {t.btnAddTask}
         </button>
       </div>
     </form>

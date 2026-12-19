@@ -1,5 +1,5 @@
 import React from "react";
-import PageLayout from "../components/PageLayout";
+import { Link } from "react-router-dom";
 import { isAuthConfigured, useOptionalAuth } from "../auth/useAuth";
 import Logout from "../components/Logout";
 
@@ -10,38 +10,46 @@ const ProfilePage: React.FC = () => {
 
   if (!configured) {
     return (
-      <PageLayout title="Profile">
-        <div className="panel">
-          <p>
-            Auth0 is not configured. Add your credentials to <code>.env.local</code> to
-            enable the profile view.
+      <div className="container">
+        <section className="section-box">
+          <h2 style={{ margin: 0 }}>Profile</h2>
+          <p className="lead">
+            Auth0 credentials are not configured in this environment. You are running in local demo mode.
           </p>
-          <button className="btn primary" type="button">
-            Update Environment
-          </button>
-        </div>
-      </PageLayout>
+          <div className="row">
+            <Link className="btn primary" to="/tasks">
+              Back to dashboard
+            </Link>
+          </div>
+        </section>
+      </div>
     );
   }
 
   if (isLoading) {
     return (
-      <PageLayout title="Profile">
-        <div className="panel">Loading profile…</div>
-      </PageLayout>
+      <div className="container">
+        <section className="section-box">Loading profile…</section>
+      </div>
     );
   }
 
   if (!isAuthenticated || !user) {
     return (
-      <PageLayout title="Profile">
-        <div className="panel">
-          <p>You need to sign in to view your profile.</p>
-          <button className="btn primary" type="button" onClick={() => loginWithRedirect()}>
-            Sign In
-          </button>
-        </div>
-      </PageLayout>
+      <div className="container">
+        <section className="section-box">
+          <h2 style={{ margin: 0 }}>Profile</h2>
+          <p className="lead">Sign in with Auth0 to view your authenticated account details.</p>
+          <div className="row">
+            <button className="btn primary" type="button" onClick={() => loginWithRedirect()}>
+              Sign in
+            </button>
+            <Link className="btn" to="/tasks">
+              Back to dashboard
+            </Link>
+          </div>
+        </section>
+      </div>
     );
   }
 
@@ -50,13 +58,13 @@ const ProfilePage: React.FC = () => {
   );
 
   return (
-    <PageLayout title="Profile">
-      <div className="panel">
+    <div className="container">
+      <section className="section-box">
         <div className="header">
           <div>
             <h2 style={{ margin: 0 }}>{user.name ?? "Profile"}</h2>
             <p className="small" style={{ margin: 0 }}>
-              Manage information provided by Auth0.
+              Authenticated Auth0 profile attributes.
             </p>
           </div>
           <Logout />
@@ -65,23 +73,23 @@ const ProfilePage: React.FC = () => {
           <img
             src={user.picture}
             alt={user.name ?? "User avatar"}
-            width={96}
-            height={96}
-            style={{ borderRadius: "50%", marginBottom: 16 }}
+            width={80}
+            height={80}
+            style={{ borderRadius: "50%" }}
           />
         )}
-        <dl className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
+        <dl className="grid cols-3" style={{ margin: 0 }}>
           {entries.map(([key, value]) => (
-            <div key={key} className="panel light">
-              <dt className="small" style={{ textTransform: "uppercase" }}>
-                {key}
-              </dt>
-              <dd style={{ margin: 0, wordBreak: "break-word" }}>{String(value)}</dd>
+            <div key={key} className="kpi-card">
+              <dt className="kpi-label">{key}</dt>
+              <dd style={{ margin: "4px 0 0", wordBreak: "break-word", fontWeight: 600 }}>
+                {String(value)}
+              </dd>
             </div>
           ))}
         </dl>
-      </div>
-    </PageLayout>
+      </section>
+    </div>
   );
 };
 

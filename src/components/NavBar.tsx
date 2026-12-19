@@ -1,39 +1,112 @@
 import React from "react";
-import { Link } from "react-router-dom";
-import { useOptionalAuth } from "../auth/useAuth";
-import Logout from "./Logout";
-import Login from "./Login";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { isAuthConfigured, useOptionalAuth } from "../auth/useAuth";
+import { useLanguage } from "../context/LanguageContext";
 
 export const NavBar: React.FC = () => {
-  const { isAuthenticated } = useOptionalAuth();
+  const configured = isAuthConfigured();
+  const { isAuthenticated, isDemoMode, loginWithRedirect, logout, exitDemoMode } =
+    useOptionalAuth();
+  const { lang, setLang, t } = useLanguage();
+  const navigate = useNavigate();
+
+  const canAccessWorkspace = !configured || isAuthenticated || isDemoMode;
 
   return (
-    <nav className="panel nav">
-      <div
-        className="row"
-        style={{ alignItems: "center", justifyContent: "space-between" }}
-      >
-        <div className="row" style={{ alignItems: "center", gap: 16 }}>
-          <Link to="/home" aria-label="Task Manager Home">
-            <img src="/Logo.svg" alt="Logo" width={32} height={32} />
-          </Link>
+    <header className="topbar">
+      <Link className="brand" to="/" aria-label="Task Manager TS — Aldo Website LLC">
+        <img className="brand-logo" src="/Logo.svg" alt="" width={38} height={38} />
+        <div className="brand-copy">
+          <span className="brand-name">Task Manager TS</span>
+          <span className="brand-sub">{t.brandSub}</span>
         </div>
-        <div className="row" style={{ alignItems: "center", gap: 16 }}>
-          {isAuthenticated ? (
-            <>
-              <Link className="small" to="/home">
-                Home
-              </Link>
-              <Link className="small" to="/tasks">
-                Tasks
-              </Link>
-              <Logout />
-            </>
+      </Link>
+
+      <nav className="nav-links" aria-label="Primary navigation">
+        {canAccessWorkspace && (
+          <>
+            <NavLink to="/tasks">{t.navDashboard}</NavLink>
+            <NavLink to="/tasks/new">{t.navNewTask}</NavLink>
+          </>
+        )}
+        <NavLink to="/home">{t.navOverview}</NavLink>
+        {isAuthenticated && <NavLink to="/profile">{t.navProfile}</NavLink>}
+        <a href="https://aldowebsitellc.com" target="_blank" rel="noopener noreferrer">
+          {t.navStudio}
+        </a>
+      </nav>
+
+      <div className="topbar-actions">
+        {isDemoMode && !isAuthenticated && (
+          <span className="status-pill">
+            <span className="status-dot" aria-hidden="true" />
+            <span>{t.demoBadge}</span>
+          </span>
+        )}
+
+        <div className="lang-switch" role="group" aria-label="Language selector">
+          <button
+            type="button"
+            className={`lang-btn ${lang === "en" ? "active" : ""}`}
+            aria-pressed={lang === "en"}
+            onClick={() => setLang("en")}
+          >
+            EN
+          </button>
+          <button
+            type="button"
+            className={`lang-btn ${lang === "es" ? "active" : ""}`}
+            aria-pressed={lang === "es"}
+            onClick={() => setLang("es")}
+          >
+            ES
+          </button>
+        </div>
+
+        {configured ? (
+          isAuthenticated ? (
+            <button type="button" className="btn ghost" onClick={() => logout()}>
+              {t.logout}
+            </button>
           ) : (
-            <Login />
-          )}
-        </div>
+            <>
+              {isDemoMode && (
+                <button
+                  type="button"
+                  className="btn ghost"
+                  onClick={() => {
+                    exitDemoMode();
+                    navigate("/login");
+                  }}
+                >
+                  {t.exitDemo}
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn primary"
+                onClick={() =>
+                  loginWithRedirect({
+                    appState: { returnTo: "/tasks" },
+                    authorizationParams: { prompt: "login" },
+                  })
+                }
+              >
+                {t.login}
+              </button>
+            </>
+          )
+        ) : (
+          <a
+            className="btn ghost"
+            href="https://github.com/Aldonvacriates/task-manager-ts"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+        )}
       </div>
-    </nav>
+    </header>
   );
 };

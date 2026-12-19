@@ -1,30 +1,30 @@
 import React, { useEffect } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 
 const AuthCallback: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const returnTo =
+    (location.state as { returnTo?: string } | null | undefined)?.returnTo ??
+    "/";
 
   useEffect(() => {
-    const returnTo =
-      (location.state as { returnTo?: string } | null | undefined)?.returnTo ??
-      "/";
     const timer = window.setTimeout(
       () => navigate(returnTo, { replace: true }),
-      500
+      400
     );
     return () => window.clearTimeout(timer);
-  }, [location.state?.returnTo, navigate]);
+  }, [returnTo, navigate]);
 
   return (
     <div className="container">
-      <div className="panel">
-        <h2 style={{ marginTop: 0 }}>Completing sign in...</h2>
+      <section className="section-box">
+        <h2 style={{ marginTop: 0 }}>Completing sign in…</h2>
         <p className="small">
-          If you are not redirected automatically, go back to the{" "}
-          <a href="/">dashboard</a>.
+          If you are not redirected automatically, continue to the{" "}
+          <Link to="/">dashboard</Link>.
         </p>
-      </div>
+      </section>
     </div>
   );
 };
