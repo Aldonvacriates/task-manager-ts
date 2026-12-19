@@ -1,29 +1,60 @@
 import React, { useEffect } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useOptionalAuth } from "../auth/useAuth";
 
 const AuthCallback: React.FC = () => {
   const navigate = useNavigate();
-  const location = useLocation();
-  const returnTo =
-    (location.state as { returnTo?: string } | null | undefined)?.returnTo ??
-    "/";
+  const { isLoading, isAuthenticated, error, enterDemoMode } = useOptionalAuth();
 
   useEffect(() => {
-    const timer = window.setTimeout(
-      () => navigate(returnTo, { replace: true }),
-      400
+    if (!isLoading && isAuthenticated) {
+      navigate("/tasks", { replace: true });
+    }
+  }, [isLoading, isAuthenticated, navigate]);
+
+  if (error) {
+    return (
+      <div className="container">
+        <section className="section-box error-view" role="alert">
+          <span className="pill-badge">Auth0 callback error</span>
+          <h1>Sign-in could not be completed.</h1>
+          <p className="lead">{error.message}</p>
+          <div className="row">
+            <Link className="btn primary" to="/login">
+              Back to sign in
+            </Link>
+            <button
+              type="button"
+              className="btn accent-outline"
+              onClick={() => {
+                enterDemoMode();
+                navigate("/tasks", { replace: true });
+              }}
+            >
+              Try live demo
+            </button>
+          </div>
+        </section>
+      </div>
     );
-    return () => window.clearTimeout(timer);
-  }, [returnTo, navigate]);
+  }
 
   return (
     <div className="container">
       <section className="section-box">
-        <h2 style={{ marginTop: 0 }}>Completing sign in…</h2>
-        <p className="small">
-          If you are not redirected automatically, continue to the{" "}
-          <Link to="/">dashboard</Link>.
+        <h2 style={{ margin: 0 }}>Completing sign in…</h2>
+        <p className="lead">
+          {isLoading
+            ? "Verifying your Auth0 session token and preparing your workspace."
+            : "Redirecting you to your tasks dashboard…"}
         </p>
+        {!isLoading && !isAuthenticated && (
+          <div className="row">
+            <Link className="btn primary" to="/login">
+              Return to sign in
+            </Link>
+          </div>
+        )}
       </section>
     </div>
   );

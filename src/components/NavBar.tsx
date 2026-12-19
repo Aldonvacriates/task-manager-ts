@@ -5,12 +5,13 @@ import { useLanguage } from "../context/LanguageContext";
 
 export const NavBar: React.FC = () => {
   const configured = isAuthConfigured();
-  const { isAuthenticated, isDemoMode, loginWithRedirect, logout, exitDemoMode } =
+  const { isAuthenticated, isDemoMode, user, loginWithRedirect, logout, exitDemoMode } =
     useOptionalAuth();
   const { lang, setLang, t } = useLanguage();
   const navigate = useNavigate();
 
   const canAccessWorkspace = !configured || isAuthenticated || isDemoMode;
+  const userLabel = user?.given_name || user?.name || user?.email || t.navProfile;
 
   return (
     <header className="topbar">
@@ -37,11 +38,26 @@ export const NavBar: React.FC = () => {
       </nav>
 
       <div className="topbar-actions">
-        {isDemoMode && !isAuthenticated && (
-          <span className="status-pill">
-            <span className="status-dot" aria-hidden="true" />
-            <span>{t.demoBadge}</span>
-          </span>
+        {isAuthenticated && user ? (
+          <Link className="user-pill" to="/profile">
+            {user.picture && (
+              <img
+                className="user-pill__avatar"
+                src={user.picture}
+                alt=""
+                width={22}
+                height={22}
+              />
+            )}
+            <span>{userLabel}</span>
+          </Link>
+        ) : (
+          isDemoMode && (
+            <span className="status-pill">
+              <span className="status-dot" aria-hidden="true" />
+              <span>{t.demoBadge}</span>
+            </span>
+          )
         )}
 
         <div className="lang-switch" role="group" aria-label="Language selector">

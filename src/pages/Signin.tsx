@@ -1,33 +1,52 @@
 import React from "react";
-import SigninForm from "../components/SigninForm";
-import { isAuthConfigured } from "../auth/useAuth";
+import { useNavigate } from "react-router-dom";
+import { isAuthConfigured, useOptionalAuth } from "../auth/useAuth";
+import { useLanguage } from "../context/LanguageContext";
 
 const Signin: React.FC = () => {
   const configured = isAuthConfigured();
+  const { loginWithRedirect, enterDemoMode } = useOptionalAuth();
+  const { t } = useLanguage();
+  const navigate = useNavigate();
+
   return (
-    <section
-      className="wow fadeInUp pt-[120px] lg:pt-[240px]"
-      data-wow-delay=".2s"
-    >
-      <div className="px-4 xl:container">
-        <div className="border-b pb-20 dark:border-[#2E333D] lg:pb-[130px]">
-          <div className="-mx-4 flex flex-wrap">
-            <div className="w-full px-4">
-              <div className="mx-auto max-w-[920px] rounded border bg-white px-6 py-10 dark:border-transparent dark:bg-[#1D232D] sm:p-[70px]">
-                {!configured && (
-                  <div className="panel" style={{ marginBottom: 12 }}>
-                    <strong>Auth0 not configured.</strong> Update{" "}
-                    <code>.env.local</code> with Auth0 vars or use the dev
-                    fallback.
-                  </div>
-                )}
-                <SigninForm />
-              </div>
-            </div>
-          </div>
+    <div className="container">
+      <section className="section-box">
+        <span className="pill-badge">Auth0 Universal Login</span>
+        <h2 style={{ margin: 0 }}>{t.login}</h2>
+        <p className="lead">
+          {configured
+            ? "Sign in securely through Auth0 Universal Login, or jump straight into the local demo workspace."
+            : "Auth0 environment variables are not configured locally. Continue in Demo Mode to test the full app."}
+        </p>
+        <div className="row">
+          {configured && (
+            <button
+              className="btn primary"
+              type="button"
+              onClick={() =>
+                loginWithRedirect({
+                  appState: { returnTo: "/tasks" },
+                  authorizationParams: { prompt: "login" },
+                })
+              }
+            >
+              {t.login}
+            </button>
+          )}
+          <button
+            className={`btn ${configured ? "accent-outline" : "primary"}`}
+            type="button"
+            onClick={() => {
+              enterDemoMode();
+              navigate("/tasks", { replace: true });
+            }}
+          >
+            {t.tryDemo}
+          </button>
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 };
 

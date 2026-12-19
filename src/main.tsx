@@ -1,7 +1,6 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import "./App.css";
-import { TaskProvider } from "./context/TaskContext";
 import { LanguageProvider } from "./context/LanguageContext";
 import { AppErrorBoundary } from "./errors/AppErrorBoundary";
 import { RouterProvider } from "react-router-dom";
@@ -11,9 +10,7 @@ const bootstrap = (
   <React.StrictMode>
     <AppErrorBoundary>
       <LanguageProvider>
-        <TaskProvider>
-          <RouterProvider router={routes} />
-        </TaskProvider>
+        <RouterProvider router={routes} />
       </LanguageProvider>
     </AppErrorBoundary>
   </React.StrictMode>

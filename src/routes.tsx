@@ -3,6 +3,7 @@ import React from "react";
 import { Outlet, createBrowserRouter } from "react-router-dom";
 import { ProtectedRoute } from "./auth/AuthenticationGuard";
 import { AuthProviderWithNavigate } from "./auth/Auth0Provider";
+import { TaskProvider } from "./context/TaskContext";
 import { NavBar } from "./components/NavBar";
 import Signup from "./pages/Signup";
 import { Footer } from "./components/Footer";
@@ -20,13 +21,15 @@ import { RouteError } from "./errors/RouteError";
 
 const Layout: React.FC = () => (
   <AuthProviderWithNavigate>
-    <div className="shell">
-      <NavBar />
-      <main className="main-stack">
-        <Outlet />
-      </main>
-      <Footer />
-    </div>
+    <TaskProvider>
+      <div className="shell">
+        <NavBar />
+        <main className="main-stack">
+          <Outlet />
+        </main>
+        <Footer />
+      </div>
+    </TaskProvider>
   </AuthProviderWithNavigate>
 );
 

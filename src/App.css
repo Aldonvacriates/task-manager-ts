@@ -180,6 +180,30 @@ a:hover {
   background: var(--accent);
 }
 
+.user-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 6px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.user-pill:hover {
+  background: var(--surface-elevated);
+  text-decoration: none;
+}
+
+.user-pill__avatar {
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
 .lang-switch {
   display: inline-flex;
   padding: 3px;

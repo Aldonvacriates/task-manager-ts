@@ -6,26 +6,32 @@ type Props = {
   children: React.ReactNode;
 };
 
-const domain = import.meta.env.VITE_AUTH0_DOMAIN;
-const clientId = import.meta.env.VITE_AUTH0_CLIENT_ID;
-const audience = import.meta.env.VITE_AUTH0_AUDIENCE;
-const redirectUri =
-  import.meta.env.VITE_AUTH0_REDIRECT_URI ?? window.location.origin;
+const domain = (import.meta.env.VITE_AUTH0_DOMAIN as string | undefined)?.trim();
+const clientId = (import.meta.env.VITE_AUTH0_CLIENT_ID as string | undefined)?.trim();
+const audience = (import.meta.env.VITE_AUTH0_AUDIENCE as string | undefined)?.trim();
+
+function safeReturnPath(target?: string): string {
+  if (!target || !target.startsWith("/") || target.startsWith("//")) {
+    return "/tasks";
+  }
+  return target;
+}
 
 export const AuthProviderWithNavigate: React.FC<Props> = ({ children }) => {
   const navigate = useNavigate();
 
   const onRedirectCallback = (appState?: AppState) => {
-    const target = appState?.returnTo ?? "/";
-    navigate(target, { replace: true });
+    navigate(safeReturnPath(appState?.returnTo), { replace: true });
   };
 
   if (!domain || !clientId) {
-    console.warn(
-      "Auth0 environment variables are missing. Skipping Auth0 provider."
-    );
     return <>{children}</>;
   }
+
+  const configuredRedirect = (
+    import.meta.env.VITE_AUTH0_REDIRECT_URI as string | undefined
+  )?.trim();
+  const redirectUri = configuredRedirect || `${window.location.origin}/callback`;
 
   const authorizationParams: Record<string, string> = {
     redirect_uri: redirectUri,
@@ -43,7 +49,6 @@ export const AuthProviderWithNavigate: React.FC<Props> = ({ children }) => {
       authorizationParams={authorizationParams}
       onRedirectCallback={onRedirectCallback}
       cacheLocation="localstorage"
-      useRefreshTokens
     >
       {children}
     </Auth0Provider>

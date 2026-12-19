@@ -3,11 +3,13 @@ import React, {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
 } from "react";
 import type { Task } from "../types/task";
 import { TaskServiceError, taskService } from "../services/taskService";
+import { useOptionalAuth } from "../auth/useAuth";
 
 interface TaskContextValue {
   tasks: Task[];
@@ -30,38 +32,36 @@ const toErrorMessage = (error: unknown): string => {
   return UNKNOWN_ERROR;
 };
 
-const loadInitialState = (): { tasks: Task[]; error: string | null } => {
-  try {
-    return { tasks: taskService.list(), error: null };
-  } catch (error) {
-    console.error(error);
-    return { tasks: [], error: toErrorMessage(error) };
-  }
-};
-
 export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const initialState = useMemo(() => loadInitialState(), []);
-  const [tasks, setTasks] = useState<Task[]>(initialState.tasks);
-  const [error, setError] = useState<string | null>(initialState.error);
+  const { isAuthenticated, user } = useOptionalAuth();
+  const ownerScope = isAuthenticated ? user?.sub : undefined;
+
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [error, setError] = useState<string | null>(null);
 
   const syncTasks = useCallback(() => {
     try {
-      const latest = taskService.list();
+      const latest = taskService.list(ownerScope);
       setTasks(latest);
       setError(null);
     } catch (err) {
       const message = toErrorMessage(err);
       console.error(err);
+      setTasks([]);
       setError(message);
     }
-  }, []);
+  }, [ownerScope]);
+
+  useEffect(() => {
+    syncTasks();
+  }, [syncTasks]);
 
   const createTask = useCallback(
     (data: Omit<Task, "id" | "createdAt" | "updatedAt">) => {
       try {
-        const newTask = taskService.create(data);
+        const newTask = taskService.create(data, ownerScope);
         syncTasks();
         return newTask;
       } catch (err) {
@@ -71,13 +71,13 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({
         throw err;
       }
     },
-    [syncTasks]
+    [ownerScope, syncTasks]
   );
 
   const updateTask = useCallback(
     (id: string, patch: Partial<Omit<Task, "id">>) => {
       try {
-        const next = taskService.update(id, patch);
+        const next = taskService.update(id, patch, ownerScope);
         syncTasks();
         return next;
       } catch (err) {
@@ -87,13 +87,13 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({
         throw err;
       }
     },
-    [syncTasks]
+    [ownerScope, syncTasks]
   );
 
   const removeTask = useCallback(
     (id: string) => {
       try {
-        taskService.remove(id);
+        taskService.remove(id, ownerScope);
         syncTasks();
       } catch (err) {
         const message = toErrorMessage(err);
@@ -102,7 +102,7 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({
         throw err;
       }
     },
-    [syncTasks]
+    [ownerScope, syncTasks]
   );
 
   const clearError = useCallback(() => setError(null), []);

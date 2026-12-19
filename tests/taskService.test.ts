@@ -60,10 +60,27 @@ test("taskService.seed populates sample tasks only when storage is empty", () =>
   installMockLocalStorage();
 
   taskService.seed("demo-user");
-  const initialCount = taskService.list().length;
+  const initialCount = taskService.list("demo-user").length;
   assert.equal(initialCount, 3);
 
   // Calling seed again should not duplicate tasks
   taskService.seed("demo-user");
-  assert.equal(taskService.list().length, initialCount);
+  assert.equal(taskService.list("demo-user").length, initialCount);
+});
+
+test("taskService isolates storage cleanly per authenticated ownerId", () => {
+  installMockLocalStorage();
+
+  taskService.create({ title: "Alice task", status: "todo", priority: "high" }, "auth0|alice");
+  taskService.create({ title: "Bob task", status: "done", priority: "low" }, "auth0|bob");
+
+  assert.deepEqual(
+    taskService.list("auth0|alice").map((t) => t.title),
+    ["Alice task"]
+  );
+  assert.deepEqual(
+    taskService.list("auth0|bob").map((t) => t.title),
+    ["Bob task"]
+  );
+  assert.deepEqual(taskService.list(), []);
 });

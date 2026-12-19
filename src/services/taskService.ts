@@ -1,6 +1,11 @@
 import type { Task } from "../types/task";
 
-const KEY = "tm_tasks_v1";
+const DEFAULT_KEY = "tm_tasks_v1";
+
+export function storageKeyForOwner(ownerId?: string): string {
+  const clean = ownerId?.trim();
+  return clean ? `${DEFAULT_KEY}_user_${clean}` : DEFAULT_KEY;
+}
 
 export class TaskServiceError extends Error {
   constructor(message: string, cause?: unknown) {
@@ -27,9 +32,9 @@ function ensureId(): string {
   return Math.random().toString(36).slice(2, 10);
 }
 
-function readTasks(): Task[] {
+function readTasks(ownerId?: string): Task[] {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(storageKeyForOwner(ownerId));
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) {
@@ -41,58 +46,68 @@ function readTasks(): Task[] {
   }
 }
 
-function writeTasks(tasks: Task[]): void {
+function writeTasks(tasks: Task[], ownerId?: string): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(tasks));
+    localStorage.setItem(storageKeyForOwner(ownerId), JSON.stringify(tasks));
   } catch (error) {
     throw new TaskServiceError("Failed to persist tasks to storage.", error);
   }
 }
 
 export const taskService = {
-  list(): Task[] {
-    return readTasks();
+  list(ownerId?: string): Task[] {
+    return readTasks(ownerId);
   },
-  get(id: string): Task | undefined {
-    return readTasks().find((t) => t.id === id);
+  get(id: string, ownerId?: string): Task | undefined {
+    return readTasks(ownerId).find((t) => t.id === id);
   },
-  create(data: Omit<Task, "id" | "createdAt" | "updatedAt">): Task {
+  create(
+    data: Omit<Task, "id" | "createdAt" | "updatedAt">,
+    ownerId?: string
+  ): Task {
+    const scope = ownerId ?? data.ownerId;
     const t: Task = {
       ...data,
+      ownerId: scope,
       id: ensureId(),
       createdAt: nowISO(),
       updatedAt: nowISO(),
     };
-    const all = readTasks();
-    writeTasks([t, ...all]);
+    const all = readTasks(scope);
+    writeTasks([t, ...all], scope);
     return t;
   },
-  update(id: string, patch: Partial<Omit<Task, "id">>): Task {
-    const all = readTasks();
+  update(
+    id: string,
+    patch: Partial<Omit<Task, "id">>,
+    ownerId?: string
+  ): Task {
+    const all = readTasks(ownerId);
     const idx = all.findIndex((task) => task.id === id);
     if (idx === -1) {
       throw new TaskServiceError(`Task with id "${id}" was not found.`);
     }
     const updated = { ...all[idx], ...patch, updatedAt: nowISO() } as Task;
     all[idx] = updated;
-    writeTasks(all);
+    writeTasks(all, ownerId);
     return updated;
   },
-  remove(id: string): void {
-    const all = readTasks();
+  remove(id: string, ownerId?: string): void {
+    const all = readTasks(ownerId);
     const next = all.filter((task) => task.id !== id);
     if (next.length === all.length) {
       throw new TaskServiceError(`Task with id "${id}" was not found.`);
     }
-    writeTasks(next);
+    writeTasks(next, ownerId);
   },
   seed(ownerId?: string): void {
     try {
-      if (readTasks().length) return;
+      if (readTasks(ownerId).length) return;
       const samples: Array<Omit<Task, "id" | "createdAt" | "updatedAt">> = [
         {
           title: "Finalize Q4 release checklist",
-          description: "Verify Auth0 callback URLs, strict URL filter validation, and production build checks before launch.",
+          description:
+            "Verify Auth0 callback URLs, strict URL filter validation, and production build checks before launch.",
           status: "in_progress",
           priority: "high",
           dueDate: offsetDaysISO(2),
@@ -100,7 +115,8 @@ export const taskService = {
         },
         {
           title: "Audit mobile responsiveness on task cards",
-          description: "Confirm single-column spacing, keyboard focus outlines, and touch targets across 390px viewports.",
+          description:
+            "Confirm single-column spacing, keyboard focus outlines, and touch targets across 390px viewports.",
           status: "todo",
           priority: "medium",
           dueDate: offsetDaysISO(5),
@@ -108,16 +124,16 @@ export const taskService = {
         },
         {
           title: "Review Zod schema error states",
-          description: "Ensure quick-add, create, and edit forms share identical validation rules and clear inline feedback.",
+          description:
+            "Ensure quick-add, create, and edit forms share identical validation rules and clear inline feedback.",
           status: "done",
           priority: "low",
           dueDate: offsetDaysISO(-1),
           ownerId,
         },
       ];
-      // Insert in reverse so the high-priority active task appears first
       for (const sample of samples.reverse()) {
-        this.create(sample);
+        this.create(sample, ownerId);
       }
     } catch (error) {
       console.warn("Unable to seed tasks.", error);

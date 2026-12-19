@@ -11,16 +11,17 @@ import TaskForm from "../components/TaskForm";
 import { TaskErrorBanner } from "../components/TaskErrorBanner";
 
 const Dashboard: React.FC = () => {
-  const { user } = useOptionalAuth();
+  const { isAuthenticated, user } = useOptionalAuth();
+  const ownerScope = isAuthenticated ? user?.sub : undefined;
   const { tasks, remove, reload, error, clearError } = useTasks();
   const { t } = useLanguage();
   const [sp, setSp] = useSearchParams();
   const q = useMemo(() => parseQuery(sp), [sp]);
 
   useEffect(() => {
-    taskService.seed(user?.sub);
+    taskService.seed(ownerScope);
     reload();
-  }, [user?.sub, reload]);
+  }, [ownerScope, reload]);
 
   const filtered = useMemo(() => filterAndSortTasks(tasks, q), [tasks, q]);
 
